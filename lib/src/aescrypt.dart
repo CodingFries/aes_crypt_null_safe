@@ -32,6 +32,21 @@ enum AesMode {
 }
 
 /// Wraps encryption and decryption methods and algorithms.
+///
+/// All work runs on the isolate that calls it, including the encryption done
+/// by the asynchronous methods: only their file reading and writing is
+/// asynchronous. In a Flutter app, encrypting or decrypting a large file on
+/// the main isolate stops the UI from drawing until it finishes. To avoid
+/// that, run it on another isolate:
+///
+/// ```dart
+/// final path = await Isolate.run(
+///   () => AesCrypt('my cool password').encryptFileSync('video.mp4'),
+/// );
+/// ```
+///
+/// `Isolate.run` is not available on the web. Flutter's `compute` works on
+/// every platform, and on the web it runs the function on the main thread.
 class AesCrypt {
   final _aes = _Aes();
 
@@ -142,10 +157,10 @@ class AesCrypt {
   /// By default the text string will be converted to a list of UTF-8 bytes before
   /// it is encrypted.
   ///
-  /// If the argument [utf16] is set to [true], the text string will be converted
+  /// If the argument [utf16] is set to `true`, the text string will be converted
   /// to a list of UTF-16 bytes. Endianness depends on [endian] argument.
   ///
-  /// If the argument [bom] is set to [true], BOM (Byte Order Mark) is appended
+  /// If the argument [bom] is set to `true`, BOM (Byte Order Mark) is appended
   /// to the beginning of the text string before it is encrypted.
   ///
   /// Returns [String] object containing the path to encrypted file.
@@ -166,6 +181,10 @@ class AesCrypt {
   ///
   /// Returns [Future<String>] that completes with the path to encrypted file
   /// once the entire operation has completed.
+  ///
+  /// Only the file reading and writing is asynchronous. The encryption itself
+  /// runs on the calling isolate, so see [AesCrypt] for keeping a Flutter UI
+  /// smooth with large files.
   Future<String> encryptDataToFile(
     Uint8List srcData,
     String destFilePath,
@@ -188,14 +207,18 @@ class AesCrypt {
   /// By default the text string will be converted to a list of UTF-8 bytes before
   /// it is encrypted.
   ///
-  /// If the argument [utf16] is set to [true], the text string will be converted
+  /// If the argument [utf16] is set to `true`, the text string will be converted
   /// to a list of UTF-16 bytes. Endianness depends on [endian] argument.
   ///
-  /// If the argument [bom] is set to [true], BOM (Byte Order Mark) is appended
+  /// If the argument [bom] is set to `true`, BOM (Byte Order Mark) is appended
   /// to the beginning of the string before it is encrypted.
   ///
   /// Returns [Future<String>] that completes with the path to encrypted file
   /// once the entire operation has completed.
+  ///
+  /// Only the file reading and writing is asynchronous. The encryption itself
+  /// runs on the calling isolate, so see [AesCrypt] for keeping a Flutter UI
+  /// smooth with large files.
   Future<String> encryptTextToFile(
     String srcString,
     String destFilePath, {
@@ -246,6 +269,10 @@ class AesCrypt {
   ///
   /// Returns [Future<String>] that completes with the path to encrypted file
   /// once the entire operation has completed.
+  ///
+  /// Only the file reading and writing is asynchronous. The encryption itself
+  /// runs on the calling isolate, so see [AesCrypt] for keeping a Flutter UI
+  /// smooth with large files.
   Future<String> encryptFile(
     String srcFilePath, [
     String destFilePath = '',
@@ -292,7 +319,7 @@ class AesCrypt {
   /// in accordance with BOM. Otherwise the interpretation will depend on [utf16]
   /// and [endian] arguments.
   ///
-  /// If the argument [utf16] is set to [true], decrypted data will be interpreted
+  /// If the argument [utf16] is set to `true`, decrypted data will be interpreted
   /// as a list of UTF-16 bytes. Endianness depends on [endian] argument.
   /// Otherwise the data will be interpreted as a list of UTF-8 bytes.
   ///
@@ -310,6 +337,10 @@ class AesCrypt {
   ///
   /// Returns [Future<Uint8List>] that completes with decrypted data
   /// once the entire operation has completed.
+  ///
+  /// Only the file reading and writing is asynchronous. The encryption itself
+  /// runs on the calling isolate, so see [AesCrypt] for keeping a Flutter UI
+  /// smooth with large files.
   Future<Uint8List> decryptDataFromFile(String srcFilePath) async {
     srcFilePath = srcFilePath.trim();
     AesCryptArgumentError.checkNullOrEmpty(_password, 'Empty password.');
@@ -330,12 +361,16 @@ class AesCrypt {
   /// in accordance with BOM. Otherwise the interpretation will depend on [utf16]
   /// and [endian] arguments.
   ///
-  /// If the argument [utf16] is set to [true], decrypted data will be interpreted
+  /// If the argument [utf16] is set to `true`, decrypted data will be interpreted
   /// as a list of UTF-16 bytes. Endianness depends on [endian] argument.
   /// Otherwise the data will be interpreted as a list of UTF-8 bytes.
   ///
   /// Returns [Future<String>] that completes with decrypted text
   /// once the entire operation has completed.
+  ///
+  /// Only the file reading and writing is asynchronous. The encryption itself
+  /// runs on the calling isolate, so see [AesCrypt] for keeping a Flutter UI
+  /// smooth with large files.
   Future<String> decryptTextFromFile(
     String srcFilePath, {
     bool utf16 = false,
@@ -386,6 +421,10 @@ class AesCrypt {
   ///
   /// Returns [Future<String>] that completes with the path to decrypted file
   /// once the entire operation has completed.
+  ///
+  /// Only the file reading and writing is asynchronous. The encryption itself
+  /// runs on the calling isolate, so see [AesCrypt] for keeping a Flutter UI
+  /// smooth with large files.
   Future<String> decryptFile(
     String srcFilePath, [
     String destFilePath = '',

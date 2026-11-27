@@ -67,6 +67,23 @@ crypt.setOverwriteMode(AesCryptOwMode.rename);
 *Notice: All functions having 'Sync' at the end of their names are synchronous.
 If you need asynchronous ones, please just remove 'Sync' from the end of function name.*
 
+### Large files in Flutter apps
+
+The asynchronous functions only read and write files asynchronously. The encryption
+itself runs on the isolate that calls it, so encrypting a large file on the main
+isolate freezes the UI until it finishes. Run it on another isolate instead:
+
+```dart
+import 'dart:isolate';
+
+final path = await Isolate.run(
+  () => AesCrypt('my cool password').encryptFileSync('video.mp4'),
+);
+```
+
+`Isolate.run` is not available on the web. Flutter's `compute` works on every
+platform, and on the web it runs the function on the main thread.
+
 
 File encryption/decryption:
 ```dart
