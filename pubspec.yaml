@@ -3,6 +3,13 @@ description: Dart encryption library for encrypting/decrypting files, plain text
 version: 3.1.1
 homepage: https://github.com/CodingFries/aes_crypt_null_safe
 repository: https://github.com/CodingFries/aes_crypt_null_safe
+issue_tracker: https://github.com/CodingFries/aes_crypt_null_safe/issues
+topics:
+  - encryption
+  - aes
+  - cryptography
+  - file-encryption
+  - security
 
 environment:
   sdk: ^3.8.1
