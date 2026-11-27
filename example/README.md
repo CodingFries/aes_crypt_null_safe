@@ -1,3 +1,3 @@
-- [File encryption/decryption](https://github.com/alexgoussev/aes_crypt/blob/master/example/example1.dart)
-- [String encryption/decryption](https://github.com/alexgoussev/aes_crypt/blob/master/example/example2.dart)
-- [Binary data encryption/decryption](https://github.com/alexgoussev/aes_crypt/blob/master/example/example3.dart)
+- [File encryption/decryption](https://github.com/CodingFries/aes_crypt_null_safe/blob/master/example/example1.dart)
+- [String encryption/decryption](https://github.com/CodingFries/aes_crypt_null_safe/blob/master/example/example2.dart)
+- [Binary data encryption/decryption](https://github.com/CodingFries/aes_crypt_null_safe/blob/master/example/example3.dart)
