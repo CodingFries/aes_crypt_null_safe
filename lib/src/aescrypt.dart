@@ -303,18 +303,7 @@ class AesCrypt {
     Endian endian = Endian.big,
   }) {
     Uint8List decData = decryptDataFromFileSync(srcFilePath);
-    String srcString;
-    if ((decData[0] == 0xFE && decData[1] == 0xFF) ||
-        (decData[0] == 0xFF && decData[1] == 0xFE)) {
-      srcString = decData.toUtf16String();
-    } else if (decData[0] == 0xEF && decData[1] == 0xBB && decData[2] == 0xBF) {
-      srcString = decData.toUtf8String();
-    } else {
-      srcString = utf16
-          ? decData.toUtf16String(endian)
-          : decData.toUtf8String();
-    }
-    return srcString;
+    return _decodeText(decData, utf16, endian);
   }
 
   /// Decrypts binary data from [srcFilePath] file asynchronously.
@@ -353,18 +342,7 @@ class AesCrypt {
     Endian endian = Endian.big,
   }) async {
     Uint8List decData = await decryptDataFromFile(srcFilePath);
-    String srcString;
-    if ((decData[0] == 0xFE && decData[1] == 0xFF) ||
-        (decData[0] == 0xFF && decData[1] == 0xFE)) {
-      srcString = decData.toUtf16String();
-    } else if (decData[0] == 0xEF && decData[1] == 0xBB && decData[2] == 0xBF) {
-      srcString = decData.toUtf8String();
-    } else {
-      srcString = utf16
-          ? decData.toUtf16String(endian)
-          : decData.toUtf8String();
-    }
-    return srcString;
+    return _decodeText(decData, utf16, endian);
   }
 
   /// Decrypts [srcFilePath] file to [destFilePath] file synchronously.
@@ -429,6 +407,18 @@ class AesCrypt {
       _owMode,
       _userdata,
     ).decryptFile(srcFilePath, destFilePath);
+  }
+
+  // Decodes decrypted bytes as text, following the byte order mark if there
+  // is one.
+  String _decodeText(Uint8List data, bool utf16, Endian endian) {
+    if (data.startsWith(const [0xFE, 0xFF]) ||
+        data.startsWith(const [0xFF, 0xFE])) {
+      return data.toUtf16String();
+    } else if (data.startsWith(const [0xEF, 0xBB, 0xBF])) {
+      return data.toUtf8String();
+    }
+    return utf16 ? data.toUtf16String(endian) : data.toUtf8String();
   }
 
   //****************************************************************************

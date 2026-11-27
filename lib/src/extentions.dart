@@ -11,6 +11,15 @@ extension _Uint8ListExtension on Uint8List {
     return newList;
   }
 
+  // Returns true if this list begins with [prefix].
+  bool startsWith(List<int> prefix) {
+    if (length < prefix.length) return false;
+    for (int i = 0; i < prefix.length; i++) {
+      if (this[i] != prefix[i]) return false;
+    }
+    return true;
+  }
+
   bool isNotEqual(Uint8List other) {
     if (identical(this, other)) return false;
     int length = this.length;
@@ -25,18 +34,24 @@ extension _Uint8ListExtension on Uint8List {
   String toUtf16String([Endian endian = Endian.big]) {
     StringBuffer buffer = StringBuffer();
     int i = 0;
-    if (this[0] == 0xFE && this[1] == 0xFF) {
+    if (startsWith(const [0xFE, 0xFF])) {
       endian = Endian.big;
       i += 2;
-    } else if (this[0] == 0xFF && this[1] == 0xFE) {
+    } else if (startsWith(const [0xFF, 0xFE])) {
       endian = Endian.little;
       i += 2;
+    }
+    if ((length - i).isOdd) {
+      throw const FormatException('UTF-16 text has an odd number of bytes.');
     }
     while (i < length) {
       int firstWord = (endian == Endian.big)
           ? (this[i] << 8) + this[i + 1]
           : (this[i + 1] << 8) + this[i];
       if (0xD800 <= firstWord && firstWord <= 0xDBFF) {
+        if (i + 3 >= length) {
+          throw const FormatException('UTF-16 text ends in half a character.');
+        }
         int secondWord = (endian == Endian.big)
             ? (this[i + 2] << 8) + this[i + 3]
             : (this[i + 3] << 8) + this[i + 2];
@@ -55,7 +70,7 @@ extension _Uint8ListExtension on Uint8List {
   // Converts bytes to UTF-8 string
   String toUtf8String() {
     Uint8List data = this;
-    if (this[0] == 0xEF && this[1] == 0xBB && this[2] == 0xBF) {
+    if (startsWith(const [0xEF, 0xBB, 0xBF])) {
       data = buffer.asUint8List(3, length - 3); // skip BOM
     }
     return utf8.decode(data);

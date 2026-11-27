@@ -431,57 +431,7 @@ class _Cryptor {
   //
   // Returns [Uint8List] object containing decrypted data.
   Uint8List decryptDataFromFileSync(String srcFilePath) {
-    assert(!_passBytes!.isNullOrEmpty);
-
-    _log('DECRYPTION', 'Started');
-    _log('PASSWORD', _passBytes);
-
-    File inFile = File(srcFilePath);
-    if (!inFile.existsSync()) {
-      throw AesCryptFsException('Source file $srcFilePath does not exist.');
-    }
-
-    RandomAccessFile f;
-    try {
-      f = inFile.openSync(mode: FileMode.read);
-    } on FileSystemException catch (e) {
-      throw AesCryptFsException(
-        'Failed to open file $srcFilePath for reading.',
-        e.path,
-        e.osError,
-      );
-    }
-
-    Map<_Data, Uint8List> keys = _readKeysSync(f);
-
-    final Uint8List encryptedData = _readChunkBytesSync(
-      f,
-      f.lengthSync() - f.positionSync() - 33,
-      'encrypted data',
-    );
-    _log('ENCRYPTED DATA', encryptedData);
-
-    final int fileSizeModulo = _readChunkIntSync(f, 1, 'file size modulo')!;
-    _log('FILE SIZE MODULO', fileSizeModulo);
-    if (fileSizeModulo < 0 || fileSizeModulo >= 16) {
-      throw AesCryptDataException('Invalid file size modulo: $fileSizeModulo');
-    }
-
-    final Uint8List hmac_2 = _readChunkBytesSync(f, 32, 'HMAC 2');
-    _log('HMAC_2', hmac_2);
-    f.closeSync();
-
-    _validateHMAC(keys[_Data.key2]!, encryptedData, hmac_2, _HmacType.hmac2);
-
-    _aes.aesSetParams(keys[_Data.key2]!, keys[_Data.iv2]!, AesMode.cbc);
-    final Uint8List decryptedDataFull = _aes.aesDecrypt(encryptedData);
-
-    final Uint8List decryptedData = decryptedDataFull.buffer.asUint8List(
-      0,
-      decryptedDataFull.length -
-          (fileSizeModulo == 0 ? 0 : 16 - fileSizeModulo),
-    );
-
+    final Uint8List decryptedData = _readAndDecryptSync(srcFilePath);
     _log('DECRYPTION', 'Completed');
     return decryptedData;
   }
@@ -491,59 +441,8 @@ class _Cryptor {
   // Returns [Future<Uint8List>] that completes with decrypted data
   // once the entire operation has completed.
   Future<Uint8List> decryptDataFromFile(String srcFilePath) async {
-    assert(!_passBytes!.isNullOrEmpty);
-
-    _log('DECRYPTION', 'Started');
-    _log('PASSWORD', _passBytes);
-
-    File inFile = File(srcFilePath);
-    if (!await inFile.exists()) {
-      throw AesCryptFsException('Source file $srcFilePath does not exist.');
-    }
-
-    RandomAccessFile f;
-    try {
-      f = await inFile.open(mode: FileMode.read);
-    } on FileSystemException catch (e) {
-      throw AesCryptFsException(
-        'Failed to open file $srcFilePath for reading.',
-        e.path,
-        e.osError,
-      );
-    }
-
-    Map<_Data, Uint8List> keys = await _readKeys(f);
-
-    final Uint8List encryptedData = await _readChunkBytes(
-      f,
-      f.lengthSync() - f.positionSync() - 33,
-      'encrypted data',
-    );
-    _log('ENCRYPTED DATA', encryptedData);
-
-    final int fileSizeModulo = await (_readChunkInt(f, 1, 'file size modulo'));
-    _log('FILE SIZE MODULO', fileSizeModulo);
-    if (fileSizeModulo < 0 || fileSizeModulo >= 16) {
-      throw AesCryptDataException('Invalid file size modulo: $fileSizeModulo');
-    }
-
-    final Uint8List hmac_2 = await _readChunkBytes(f, 32, 'HMAC 2');
-    _log('HMAC_2', hmac_2);
-    f.closeSync();
-
-    _validateHMAC(keys[_Data.key2]!, encryptedData, hmac_2, _HmacType.hmac2);
-
-    _aes.aesSetParams(keys[_Data.key2]!, keys[_Data.iv2]!, AesMode.cbc);
-    final Uint8List decryptedDataFull = _aes.aesDecrypt(encryptedData);
-
-    final Uint8List decryptedData = decryptedDataFull.buffer.asUint8List(
-      0,
-      decryptedDataFull.length -
-          (fileSizeModulo == 0 ? 0 : 16 - fileSizeModulo),
-    );
-
+    final Uint8List decryptedData = await _readAndDecrypt(srcFilePath);
     _log('DECRYPTION', 'Completed');
-
     return decryptedData;
   }
 
@@ -558,50 +457,7 @@ class _Cryptor {
   //
   // Returns [String] object containing the path to decrypted file.
   String decryptFileSync(String srcFilePath, String destFilePath) {
-    assert(!_passBytes!.isNullOrEmpty);
-
-    _log('DECRYPTION', 'Started');
-    _log('PASSWORD', _passBytes);
-
-    File inFile = File(srcFilePath);
-    if (!inFile.existsSync()) {
-      throw FileSystemException('Source file $srcFilePath does not exist.');
-    }
-
-    RandomAccessFile f;
-    try {
-      f = inFile.openSync(mode: FileMode.read);
-    } on FileSystemException catch (e) {
-      throw FileSystemException(
-        'Failed to open file $srcFilePath for reading.',
-        e.path,
-        e.osError,
-      );
-    }
-
-    Map<_Data, Uint8List> keys = _readKeysSync(f);
-
-    final Uint8List encryptedData = _readChunkBytesSync(
-      f,
-      f.lengthSync() - f.positionSync() - 33,
-      'encrypted data',
-    );
-    _log('ENCRYPTED DATA', encryptedData);
-
-    final int fileSizeModulo = _readChunkIntSync(f, 1, 'file size modulo')!;
-    _log('FILE SIZE MODULO', fileSizeModulo);
-    if (fileSizeModulo < 0 || fileSizeModulo >= 16) {
-      throw AesCryptDataException('Invalid file size modulo: $fileSizeModulo');
-    }
-
-    final Uint8List hmac_2 = _readChunkBytesSync(f, 32, 'HMAC 2');
-    _log('HMAC_2', hmac_2);
-    f.closeSync();
-
-    _validateHMAC(keys[_Data.key2]!, encryptedData, hmac_2, _HmacType.hmac2);
-
-    _aes.aesSetParams(keys[_Data.key2]!, keys[_Data.iv2]!, AesMode.cbc);
-    final Uint8List decryptedDataFull = _aes.aesDecrypt(encryptedData);
+    final Uint8List decryptedData = _readAndDecryptSync(srcFilePath);
 
     _log('WRITE', 'Started');
     destFilePath = _makeDestFilenameFromSource(
@@ -616,29 +472,24 @@ class _Cryptor {
       raf = outFile.openSync(mode: FileMode.writeOnly);
     } on FileSystemException catch (e) {
       throw AesCryptFsException(
-        'Failed to open $srcFilePath for writing.',
+        'Failed to open $destFilePath for writing.',
         e.path,
         e.osError,
       );
     }
     try {
-      raf.writeFromSync(
-        decryptedDataFull,
-        0,
-        decryptedDataFull.length -
-            (fileSizeModulo == 0 ? 0 : 16 - fileSizeModulo),
-      );
+      raf.writeFromSync(decryptedData);
     } on FileSystemException catch (e) {
-      raf.closeSync();
       throw AesCryptFsException(
-        'Failed to write to file $srcFilePath.',
+        'Failed to write to file $destFilePath.',
         e.path,
         e.osError,
       );
+    } finally {
+      raf.closeSync();
+      decryptedData.buffer.asUint8List().fillByZero();
     }
-    raf.closeSync();
 
-    decryptedDataFull.fillByZero();
     _log('DECRYPTION', 'Completed');
     return destFilePath;
   }
@@ -655,50 +506,7 @@ class _Cryptor {
   // Returns [Future<String>] that completes with the path to decrypted file
   // once the entire operation has completed.
   Future<String> decryptFile(String srcFilePath, String destFilePath) async {
-    assert(!_passBytes!.isNullOrEmpty);
-
-    _log('DECRYPTION', 'Started');
-    _log('PASSWORD', _passBytes);
-
-    File inFile = File(srcFilePath);
-    if (!await inFile.exists()) {
-      throw FileSystemException('Source file $srcFilePath does not exist.');
-    }
-
-    RandomAccessFile f;
-    try {
-      f = await inFile.open(mode: FileMode.read);
-    } on FileSystemException catch (e) {
-      throw FileSystemException(
-        'Failed to open file $srcFilePath for reading.',
-        e.path,
-        e.osError,
-      );
-    }
-
-    Map<_Data, Uint8List> keys = await _readKeys(f);
-
-    final Uint8List encryptedData = await _readChunkBytes(
-      f,
-      f.lengthSync() - f.positionSync() - 33,
-      'encrypted data',
-    );
-    _log('ENCRYPTED DATA', encryptedData);
-
-    final int fileSizeModulo = await (_readChunkInt(f, 1, 'file size modulo'));
-    _log('FILE SIZE MODULO', fileSizeModulo);
-    if (fileSizeModulo < 0 || fileSizeModulo >= 16) {
-      throw AesCryptDataException('Invalid file size modulo: $fileSizeModulo');
-    }
-
-    final Uint8List hmac_2 = await _readChunkBytes(f, 32, 'HMAC 2');
-    _log('HMAC_2', hmac_2);
-    f.closeSync();
-
-    _validateHMAC(keys[_Data.key2]!, encryptedData, hmac_2, _HmacType.hmac2);
-
-    _aes.aesSetParams(keys[_Data.key2]!, keys[_Data.iv2]!, AesMode.cbc);
-    final Uint8List decryptedDataFull = _aes.aesDecrypt(encryptedData);
+    final Uint8List decryptedData = await _readAndDecrypt(srcFilePath);
 
     _log('WRITE', 'Started');
     destFilePath = _makeDestFilenameFromSource(
@@ -713,32 +521,145 @@ class _Cryptor {
       raf = await outFile.open(mode: FileMode.writeOnly);
     } on FileSystemException catch (e) {
       throw AesCryptFsException(
-        'Failed to open $srcFilePath for writing.',
+        'Failed to open $destFilePath for writing.',
         e.path,
         e.osError,
       );
     }
     try {
-      await raf.writeFrom(
-        decryptedDataFull,
-        0,
-        decryptedDataFull.length -
-            (fileSizeModulo == 0 ? 0 : 16 - fileSizeModulo),
-      );
+      await raf.writeFrom(decryptedData);
     } on FileSystemException catch (e) {
-      await raf.close();
       throw AesCryptFsException(
-        'Failed to write to file $srcFilePath.',
+        'Failed to write to file $destFilePath.',
+        e.path,
+        e.osError,
+      );
+    } finally {
+      await raf.close();
+      decryptedData.buffer.asUint8List().fillByZero();
+    }
+
+    _log('DECRYPTION', 'Completed');
+    return destFilePath;
+  }
+
+  // Reads the encrypted file [srcFilePath] synchronously and returns the
+  // decrypted data. The file is closed before this returns or throws.
+  Uint8List _readAndDecryptSync(String srcFilePath) {
+    assert(!_passBytes!.isNullOrEmpty);
+
+    _log('DECRYPTION', 'Started');
+    _log('PASSWORD', _passBytes);
+
+    File inFile = File(srcFilePath);
+    if (!inFile.existsSync()) {
+      throw AesCryptFsException('Source file $srcFilePath does not exist.');
+    }
+
+    RandomAccessFile f;
+    try {
+      f = inFile.openSync(mode: FileMode.read);
+    } on FileSystemException catch (e) {
+      throw AesCryptFsException(
+        'Failed to open file $srcFilePath for reading.',
         e.path,
         e.osError,
       );
     }
-    await raf.close();
 
-    decryptedDataFull.fillByZero();
-    _log('DECRYPTION', 'Completed');
+    final Map<_Data, Uint8List> keys;
+    final Uint8List encryptedData;
+    final int fileSizeModulo;
+    final Uint8List hmac2;
+    try {
+      keys = _readKeysSync(f);
+      encryptedData = _readChunkBytesSync(
+        f,
+        f.lengthSync() - f.positionSync() - 33,
+        'encrypted data',
+      );
+      fileSizeModulo = _readChunkIntSync(f, 1, 'file size modulo')!;
+      hmac2 = _readChunkBytesSync(f, 32, 'HMAC 2');
+    } finally {
+      f.closeSync();
+    }
 
-    return destFilePath;
+    return _decryptData(keys, encryptedData, fileSizeModulo, hmac2);
+  }
+
+  // Reads the encrypted file [srcFilePath] asynchronously and returns the
+  // decrypted data. The file is closed before this returns or throws.
+  Future<Uint8List> _readAndDecrypt(String srcFilePath) async {
+    assert(!_passBytes!.isNullOrEmpty);
+
+    _log('DECRYPTION', 'Started');
+    _log('PASSWORD', _passBytes);
+
+    File inFile = File(srcFilePath);
+    if (!await inFile.exists()) {
+      throw AesCryptFsException('Source file $srcFilePath does not exist.');
+    }
+
+    RandomAccessFile f;
+    try {
+      f = await inFile.open(mode: FileMode.read);
+    } on FileSystemException catch (e) {
+      throw AesCryptFsException(
+        'Failed to open file $srcFilePath for reading.',
+        e.path,
+        e.osError,
+      );
+    }
+
+    final Map<_Data, Uint8List> keys;
+    final Uint8List encryptedData;
+    final int fileSizeModulo;
+    final Uint8List hmac2;
+    try {
+      keys = await _readKeys(f);
+      encryptedData = await _readChunkBytes(
+        f,
+        await f.length() - await f.position() - 33,
+        'encrypted data',
+      );
+      fileSizeModulo = await _readChunkInt(f, 1, 'file size modulo');
+      hmac2 = await _readChunkBytes(f, 32, 'HMAC 2');
+    } finally {
+      await f.close();
+    }
+
+    return _decryptData(keys, encryptedData, fileSizeModulo, hmac2);
+  }
+
+  // Checks the encrypted data read from a file and decrypts it.
+  Uint8List _decryptData(
+    Map<_Data, Uint8List> keys,
+    Uint8List encryptedData,
+    int fileSizeModulo,
+    Uint8List hmac2,
+  ) {
+    _log('ENCRYPTED DATA', encryptedData);
+    _log('FILE SIZE MODULO', fileSizeModulo);
+    _log('HMAC_2', hmac2);
+    if (fileSizeModulo < 0 ||
+        fileSizeModulo >= 16 ||
+        (encryptedData.isEmpty && fileSizeModulo != 0)) {
+      throw AesCryptDataException('Invalid file size modulo: $fileSizeModulo');
+    }
+
+    _validateHMAC(keys[_Data.key2]!, encryptedData, hmac2, _HmacType.hmac2);
+
+    // An empty file or string encrypts to no data at all.
+    if (encryptedData.isEmpty) return Uint8List(0);
+
+    _aes.aesSetParams(keys[_Data.key2]!, keys[_Data.iv2]!, AesMode.cbc);
+    final Uint8List decryptedDataFull = _aes.aesDecrypt(encryptedData);
+
+    return decryptedDataFull.buffer.asUint8List(
+      0,
+      decryptedDataFull.length -
+          (fileSizeModulo == 0 ? 0 : 16 - fileSizeModulo),
+    );
   }
 
   //****************************************************************************
@@ -870,7 +791,9 @@ class _Cryptor {
   late int _s1;
 
   Uint8List sha256(Uint8List data, [Uint8List? hmacIpad]) {
-    AesCryptArgumentError.checkNullOrEmpty(data, 'Empty data.');
+    // The code below reads [data] through its buffer, so it must start at the
+    // beginning of that buffer.
+    if (data.offsetInBytes != 0) data = Uint8List.fromList(data);
 
     ByteData chunk;
 
@@ -1360,7 +1283,6 @@ class _Cryptor {
 
     final int? versionChunk = _readChunkIntSync(f, 1, 'version byte');
     if (versionChunk == 0 || versionChunk! > 2) {
-      f.closeSync();
       throw AesCryptDataException('Unsupported version chunk: $versionChunk');
     }
 
@@ -1419,7 +1341,6 @@ class _Cryptor {
 
     final int versionChunk = await _readChunkInt(f, 1, 'version byte');
     if (versionChunk == 0 || versionChunk > 2) {
-      f.closeSync();
       throw AesCryptDataException('Unsupported version chunk: $versionChunk');
     }
 
@@ -1493,13 +1414,9 @@ class _Cryptor {
   String _modifyDestinationFilenameSync(String destFilePath) {
     switch (_owMode) {
       case AesCryptOwMode.rename:
-        int i = 1;
-        while (_isPathExistsSync(destFilePath)) {
-          destFilePath = destFilePath.replaceAllMapped(
-            RegExp(r'(.*/)?([^.]*?)(\(\d+\)\.|\.)(.*)'),
-            (Match m) => '${m[1] ?? ''}${m[2]}($i).${m[4]}',
-          );
-          ++i;
+        final String original = destFilePath;
+        for (int i = 1; _isPathExistsSync(destFilePath); i++) {
+          destFilePath = _numberedPath(original, i);
         }
         break;
       case AesCryptOwMode.warn:
@@ -1531,13 +1448,9 @@ class _Cryptor {
   Future<String> _modifyDestinationFilename(String destFilePath) async {
     switch (_owMode) {
       case AesCryptOwMode.rename:
-        int i = 1;
-        while (await _isPathExists(destFilePath)) {
-          destFilePath = destFilePath.replaceAllMapped(
-            RegExp(r'(.*/)?([^.]*?)(\(\d+\)\.|\.)(.*)'),
-            (Match m) => '${m[1] ?? ''}${m[2]}($i).${m[4]}',
-          );
-          ++i;
+        final String original = destFilePath;
+        for (int i = 1; await _isPathExists(destFilePath); i++) {
+          destFilePath = _numberedPath(original, i);
         }
         break;
       case AesCryptOwMode.warn:
@@ -1564,6 +1477,20 @@ class _Cryptor {
     }
 
     return destFilePath;
+  }
+
+  // Adds '(n)' to the file name in [path], before the extension if it has one:
+  // notes.txt becomes notes(1).txt and secret becomes secret(1). Folder names
+  // are left alone, and a leading dot (.env) counts as part of the name.
+  String _numberedPath(String path, int n) {
+    int nameStart = path.lastIndexOf('/') + 1;
+    if (Platform.isWindows) {
+      nameStart = max(nameStart, path.lastIndexOf('\\') + 1);
+    }
+    final int dot = path.indexOf('.', min(nameStart + 1, path.length));
+    return dot == -1
+        ? '$path($n)'
+        : '${path.substring(0, dot)}($n)${path.substring(dot)}';
   }
 
   int? _readChunkIntSync(
