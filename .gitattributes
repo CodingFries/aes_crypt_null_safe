@@ -1,0 +1,3 @@
+# The .aes copy of this file was made from it with Windows line endings, so
+# git must not convert them.
+test/testfile.txt -text
